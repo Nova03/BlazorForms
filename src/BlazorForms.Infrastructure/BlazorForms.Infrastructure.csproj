@@ -8,6 +8,38 @@
 
 
     <ItemGroup>
+        <EmbeddedResource Include="Database\Scripts\0000034_DATA.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000033_UPDATE_STATUS_ID_TRIGGER.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000032_TABLE_FORM_ENTRY_HISTORY_NOTIFY.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000031_TABLE_FORM_ENTRY_HISTORY.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000030_TABLE_FORM_ENTRIES_TABLE_ELEMENTS.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000029_TABLE_FORM_ENTRIES_MANAGER_CONTENT.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000028_TABLE_FORM_ENTRIES_FILES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000027_TABLE_FORM_ENTRIES_ELEMENTS.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000026_TABLE_FORM_ELEMENTS_TEXT_ATTRIBUTES .sql" />
+        <EmbeddedResource Include="Database\Scripts\0000025_TABLE_FORM_ELEMENTS_TEXTAREA_ATTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000024_TABLE_FORM_ELEMENTS_TABLE_ATTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000023_TABLE_FORM_ELEMENTS_SELECT_ATTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000022_TABLE_FORM_ELEMENTS_RADIO_ATTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000021_TABLE_FORM_ELEMENTS_OPTIONS.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000020_TABLE_FORM_ELEMENTS_NUMBER_CALC_RULES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000019_TABLE_FORM_ELEMENTS_NUMBER_ATTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000018_TABLE_FORM_ELEMENTS_LABEL_ATTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000017_TABLE_FORM_ELEMENTS_FILE_TYPES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000016_TABLE_FORM_ELEMENTS_FILE_ATTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000015_TABLE_FORM_ELEMENTS_DATE_ATTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000014_TABLE_FORM_ELEMENTS_CHECKBOX_ATTTRIBUTES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000013_TABLE_FORM_TO_USER.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000012_TABLE_FORM_MANAGERS.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000011_TABLE_FORM_STATUS_DESCRIPTION.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000010_TABLE_FORM_RULES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000009_TABLE_FORM_ROWS.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000008_TABLE_FORM_ENTRIES.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000007_TABLE_FORM_STATUS.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000006_TABLE_USER_FILTER.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000005_TABLE_FORM_ELEMENTS.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000004_TABLE_FORM_COLUMNS.sql" />
+        <EmbeddedResource Include="Database\Scripts\0000003_TABLE_FORMS.sql" />
         <EmbeddedResource Include="Database\Scripts\0000002_DEFAULT_USER.sql" />
         <EmbeddedResource Include="Database\Scripts\0000001_TABLE_USERS.sql" />
     </ItemGroup>
