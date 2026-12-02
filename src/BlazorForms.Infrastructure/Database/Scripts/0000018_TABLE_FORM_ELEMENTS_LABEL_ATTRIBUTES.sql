@@ -1,5 +1,5 @@
 ﻿CREATE TABLE form_elements_label_attributes (
-    element_id           INTEGER NOT NULL,
+    element_id           UUID NOT NULL,
     [description]        TEXT NOT NULL,
     show_on_pdf          BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_form_elements_label_attributes PRIMARY KEY (element_id),

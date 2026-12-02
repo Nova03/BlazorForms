@@ -1,5 +1,5 @@
 ﻿CREATE TABLE form_managers (
-    form_id              INTEGER NOT NULL,
+    form_id              UUID NOT NULL,
     [user_id]            VARCHAR(255) NOT NULL,
     receive_email        BOOLEAN NOT NULL,
     can_approve          BOOLEAN NOT NULL,

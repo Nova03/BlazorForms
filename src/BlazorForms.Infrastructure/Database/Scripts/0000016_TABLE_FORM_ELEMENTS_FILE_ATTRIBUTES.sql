@@ -1,5 +1,5 @@
 ﻿CREATE TABLE form_elements_file_attributes (
-    element_id           INTEGER NOT NULL,
+    element_id           UUID NOT NULL,
     min_size             INTEGER NOT NULL,
     max_size             INTEGER NOT NULL,
     allow_multiple_files BOOLEAN NOT NULL

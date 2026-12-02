@@ -1,5 +1,5 @@
 ﻿CREATE TABLE form_elements_number_attributes (
-    element_id           INTEGER NOT NULL,
+    element_id           UUID NOT NULL,
     decimal_places       INTEGER NOT NULL DEFAULT 0,
     min_value            DECIMAL(15,5) NOT NULL DEFAULT 0.00000,
     max_value            DECIMAL(15,5) NOT NULL DEFAULT 0.00000,

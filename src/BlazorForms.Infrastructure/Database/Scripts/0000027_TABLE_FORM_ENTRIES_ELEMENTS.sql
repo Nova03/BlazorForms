@@ -1,7 +1,7 @@
 ﻿CREATE TABLE form_entries_elements (
     entry_id             INTEGER NOT NULL,
-    form_id              INTEGER NOT NULL,
-    element_id           INTEGER NOT NULL,
+    form_id              UUID NOT NULL,
+    element_id           UUID NOT NULL,
     value_boolean        BOOLEAN NOT NULL DEFAULT FALSE,
     value_string         TEXT NOT NULL DEFAULT '',
     value_number         DECIMAL(15,5) DEFAULT 0.00000,

@@ -1,5 +1,5 @@
 ﻿CREATE TABLE form_elements_date_attributes (
-    element_id           INTEGER NOT NULL,
+    element_id           UUID NOT NULL,
     is_current_date_default BOOLEAN NOT NULL,
     min_value            DATE NULL DEFAULT NULL,
     max_value            DATE NULL DEFAULT NULL

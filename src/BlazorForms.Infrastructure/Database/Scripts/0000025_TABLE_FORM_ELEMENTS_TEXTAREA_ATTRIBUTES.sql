@@ -1,5 +1,5 @@
 ﻿CREATE TABLE form_elements_textarea_attributes (
-    element_id           INTEGER NOT NULL,
+    element_id           UUID NOT NULL,
     regex_pattern        TEXT NOT NULL DEFAULT '',
     regex_validation_message VARCHAR(255) NOT NULL,
     min_length           INTEGER NOT NULL DEFAULT 0,
