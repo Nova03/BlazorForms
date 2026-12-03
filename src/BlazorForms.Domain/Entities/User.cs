@@ -1,3 +1,5 @@
+using System.Security;
+
 namespace BlazorForms.Domain;
 
 public class User : IDbModel<int?>, IDbParameterizable
@@ -76,6 +78,12 @@ public class User : IDbModel<int?>, IDbParameterizable
     /// Token used for two-factor authentication flows (if applicable).
     /// </summary>
     public string? TwoFactorToken { get; set; }
+
+
+    // Formmanager parameters
+    public bool EmailEnabled { get; set; }
+    public bool CanApprove { get; set; }
+    public bool StatusChangeNotificationDefault { get; set; }
 
     public int? GetIdentifier() => UserId > 0 ? UserId : null;
 

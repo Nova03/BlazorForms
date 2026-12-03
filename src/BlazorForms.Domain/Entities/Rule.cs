@@ -3,10 +3,10 @@ namespace BlazorForms.Domain;
 public class Rule : IDbModel<int?>, IHasSortableElement
 {
     public int RuleId { get; set; }
-    public int FormId { get; set; }
-    public int RowId { get; set; }
-    public int? ColumnId { get; set; }
-    public int? ElementId { get; set; }
+    public Guid FormId { get; set; }
+    public Guid RowId { get; set; }
+    public Guid? ColumnId { get; set; }
+    public Guid? ElementId { get; set; }
     public LogicalOperator LogicalOperator { get; set; }
     public Guid ElementGuid { get; set; }
     public ComparisonOperator ComparisonOperator { get; set; }

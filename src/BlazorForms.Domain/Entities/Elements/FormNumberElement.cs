@@ -19,7 +19,7 @@ public class FormNumberElement : FormElement
 
             decimal value = 0;
 
-            bool isPartOfTable = TableParentElementId != 0;
+            bool isPartOfTable = TableParentElementId is not null;
 
             var tmp = Form?.GetCalcRuleSetElements(isPartOfTable).ToList();
 
@@ -34,13 +34,13 @@ public class FormNumberElement : FormElement
                         .SelectMany(x => x)
                         .Where(x => x.GuidTableCount == GuidTableCount && x.GetElementType() is ElementType.Number)
                         .Cast<FormNumberElement>()
-                        .FirstOrDefault(x => x.Guid == rule.GuidElement);
+                        .FirstOrDefault(x => x.ElementId == rule.GuidElement);
 
                 }
                 else
                 {
                     element = Form?.GetCalcRuleSetElements(isPartOfTable)
-                                   .FirstOrDefault(x => x.Guid == rule.GuidElement);
+                                   .FirstOrDefault(x => x.ElementId == rule.GuidElement);
 
                 }
 
@@ -78,7 +78,6 @@ public class FormNumberElement : FormElement
         }
     }
 
-    [CompareField("default_value")]
     public decimal DefaultValue { get; set; }
     public List<CalcRule> CalcRules { get; set; } = [];
     public bool IsValueCalculated => CalcRules.Count != 0;

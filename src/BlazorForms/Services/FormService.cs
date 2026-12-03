@@ -1,20 +1,19 @@
 using System.Data;
 using System.Text;
 using BlazorForms.Domain;
-using BlazorForms.Infrastructure.Database;
-
+using BlazorForms.Extensions;
+using Dapper;
+using Rule = BlazorForms.Domain.Rule;
 namespace BlazorForms.Services;
 
-public class FormService : ICreateOperation<Form>
+public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetOperation<Form, Guid>
 {
-    private readonly IDbConnectionFactory _dbFactory;
     private readonly FormRowService _formRowService;
-    public FormService(IDbConnectionFactory dbFactory, FormRowService formRowService)
+    public FormService(FormRowService formRowService)
     {
         _formRowService = formRowService;
-        _dbFactory = dbFactory;
     }
-    public async Task CreateAsync(Form input, CancellationToken cancellationToken = default)
+    public async Task CreateAsync(Form input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         input.Rows.SetSortOrder();
@@ -22,6 +21,7 @@ public class FormService : ICreateOperation<Form>
             $"""
             INSERT INTO forms
             (
+                form_id
                 name,
                 description,
                 logo,
@@ -34,6 +34,7 @@ public class FormService : ICreateOperation<Form>
             )
             VALUES
             (
+                @FORM_ID
                 @NAME,
                 @DESCRIPTION,
                 @LOGO,
@@ -43,74 +44,81 @@ public class FormService : ICreateOperation<Form>
                 @DEFAULT_STATUS_ID,
                 @LANGUAGE_ID,
                 @DEFAULT_NAME
-            ); {dbController.GetLastIdSql()}
+            )
             """;
 
-        input.FormId = await dbController.GetFirstAsync<int>(sql, input.GetParameters(), cancellationToken);
+        var command = new CommandDefinition(sql, input.GetParameters(), transaction: transaction, cancellationToken: cancellationToken);
+
+        await connection.ExecuteAsync(command);
 
         foreach (var row in input.Rows)
         {
             row.FormId = input.FormId;
-            await _formRowService.CreateAsync(row, dbController, cancellationToken);
+            await _formRowService.CreateAsync(row, connection, cancellationToken);
         }
 
-        await CreateOrUpdateFormPermissionsAsync(input, dbController, cancellationToken);
-        await CreateOrUpdateFormManagersAsync(input, dbController, cancellationToken);
+        await CreateOrUpdateFormPermissionsAsync(input, connection, cancellationToken: cancellationToken);
+        await CreateOrUpdateFormManagersAsync(input, connection, cancellationToken: cancellationToken);
     }
-    public async Task DeleteAsync(Form input, IDbController dbController, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(Form input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = "DELETE FROM forms WHERE form_id = @FORM_ID";
 
-        await dbController.QueryAsync(sql, input.GetParameters(), cancellationToken);
+        var command = new CommandDefinition(sql, input.GetParameters(), cancellationToken: cancellationToken);
+
+        await connection.ExecuteAsync(command);
     }
-    public async Task<Form?> GetAsync(int formId, IDbController dbController, CancellationToken cancellationToken = default)
+    public async Task<Form?> GetAsync(Guid formId, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = "SELECT * FROM forms WHERE form_id = @FORM_ID";
 
-        Form? form = await dbController.GetFirstAsync<Form>(sql, new
+        var command = new CommandDefinition(sql, new
         {
             FORM_ID = formId,
-        }, cancellationToken);
+        }, transaction: transaction, cancellationToken: cancellationToken);
+
+        Form? form = await connection.QueryFirstAsync<Form>(command);
 
         if (form is not null)
         {
-            await LoadFormContentAsync(form, 0, dbController, cancellationToken);
+            await LoadFormContentAsync(form, 0, connection, cancellationToken);
         }
 
         return form;
     }
 
-    public async Task<Form?> GetEntryForm(int formId, int entryId, IDbController dbController, CancellationToken cancellationToken = default)
+    public async Task<Form?> GetEntryForm(Guid formId, int entryId, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = "SELECT * FROM forms WHERE form_id = @FORM_ID";
 
-        Form? form = await dbController.GetFirstAsync<Form>(sql, new
+        var command = new CommandDefinition(sql, new
         {
             FORM_ID = formId,
-        }, cancellationToken);
+        }, transaction: transaction, cancellationToken: cancellationToken);
+
+        Form? form = await connection.QueryFirstAsync<Form>(command);
 
         if (form is not null)
         {
-            await LoadFormContentAsync(form, entryId, dbController, cancellationToken);
+            await LoadFormContentAsync(form, entryId, connection, cancellationToken);
         }
 
         return form;
     }
 
-    private async Task LoadFormContentAsync(Form form, int entryId, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task LoadFormContentAsync(Form form, int entryId, IDbConnection connection, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         // Load all required data here
-        form.AllowedUsersForNewEntries = await GetAllowedUsersForNewFormEntries(form, dbController, cancellationToken);
-        form.ManagerUsers = await GetManagersForFormAsync(form, dbController, cancellationToken);
-        List<FormRow> rows = await GetRowsAsync(form, dbController, cancellationToken);
-        List<FormColumn> columns = await GetColumnsAsync(form, dbController, cancellationToken);
-        List<FormElement> elements = await GetElementsAsync(form, entryId, dbController, cancellationToken);
-        List<Rule> rules = await GetRulesAsync(form, dbController, cancellationToken);
-
+        form.AllowedUsersForNewEntries = await GetAllowedUsersForNewFormEntries(form, connection, cancellationToken: cancellationToken);
+        form.ManagerUsers = await GetManagersForFormAsync(form, connection, cancellationToken: cancellationToken);
+        List<FormRow> rows = await GetRowsAsync(form, connection, cancellationToken: cancellationToken);
+        List<FormColumn> columns = await GetColumnsAsync(form, connection, cancellationToken: cancellationToken);
+        List<FormElement> elements = await GetElementsAsync(form, entryId, connection, cancellationToken: cancellationToken);
+        List<Rule> rules = await GetRulesAsync(form, connection, cancellationToken: cancellationToken);
 
         List<FormTableElement> tableElements = [];
         // Loop through the data and map everything.
@@ -128,7 +136,7 @@ public class FormService : ICreateOperation<Form>
                     element.Parent = column;
                     element.Form = form;
                     element.Rules = rules.Where(x => x.RowId == element.RowId && x.ColumnId == element.ColumnId && x.ElementId == element.ElementId).ToList();
-                    if (element.TableParentElementId is 0)
+                    if (element.TableParentElementId is null)
                     {
                         column.Elements.Add(element);
                     }
@@ -155,7 +163,7 @@ public class FormService : ICreateOperation<Form>
 
         if (entryId is > 0)
         {
-            List<FormEntryTableElement> tableEntries = await GetTableEntriesAsync(entryId, dbController, cancellationToken);
+            List<FormEntryTableElement> tableEntries = await GetTableEntriesAsync(entryId, connection, cancellationToken: cancellationToken);
 
             // Generate the List of values for this FormTableElement
             foreach (var element in tableElements)
@@ -183,13 +191,12 @@ public class FormService : ICreateOperation<Form>
 
         foreach (var rule in rules)
         {
-            rule.Element = elements.FirstOrDefault(x => x.Guid == rule.ElementGuid);
+            rule.Element = elements.FirstOrDefault(x => x.ElementId == rule.ElementGuid);
         }
 
 
-
     }
-    public Task UpdateAsync(Form input, IDbController dbController, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+    public Task UpdateAsync(Form input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     /// <summary>
     /// Compares two instances of the same object and updates it in the database when the two objects are different from each other.
     /// </summary>
@@ -197,7 +204,7 @@ public class FormService : ICreateOperation<Form>
     /// <param name="oldInputToCompare"
     /// <param name="dbController"></param>
     /// <returns></returns>
-    public async Task UpdateAsync(Form input, Form oldInputToCompare, IDbController dbController, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(Form input, Form oldInputToCompare, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         input.Rows.SetSortOrder();
@@ -217,18 +224,20 @@ public class FormService : ICreateOperation<Form>
                 form_id = @FORM_ID
             """;
 
-        await dbController.QueryAsync(sql, input.GetParameters(), cancellationToken);
+        var command = new CommandDefinition(sql, input.GetParameters(), cancellationToken: cancellationToken, transaction: transaction);
+
+        await connection.ExecuteAsync(command);
 
         foreach (var row in input.Rows)
         {
             row.FormId = input.FormId;
-            if (row.RowId is 0)
+            if (row.RowId is null)
             {
-                await _formRowService.CreateAsync(row, dbController, cancellationToken);
+                await _formRowService.CreateAsync(row, connection, cancellationToken);
             }
             else
             {
-                await _formRowService.UpdateAsync(row, dbController, cancellationToken);
+                await _formRowService.UpdateAsync(row, connection, cancellationToken);
             }
         }
 
@@ -241,17 +250,17 @@ public class FormService : ICreateOperation<Form>
         oldRuleIds.ExceptWith(newRuleIds);
         oldCalcRuleIds.ExceptWith(newCalcRuleIds);
 
-        await CleanTableAsync(oldRowIds, "form_rows", "row_id", dbController, cancellationToken);
-        await CleanTableAsync(oldColumnIds, "form_columns", "column_id", dbController, cancellationToken);
-        await CleanTableAsync(oldElementIds, "form_elements", "element_id", dbController, cancellationToken);
-        await CleanTableAsync(oldRuleIds, "form_rules", "rule_id", dbController, cancellationToken);
-        await CleanTableAsync(oldCalcRuleIds, "form_elements_number_calc_rules", "calc_rule_id", dbController, cancellationToken);
+        await CleanTableAsync(oldRowIds, "form_rows", "row_id", connection, cancellationToken: cancellationToken);
+        await CleanTableAsync(oldColumnIds, "form_columns", "column_id", connection, cancellationToken: cancellationToken);
+        await CleanTableAsync(oldElementIds, "form_elements", "element_id", connection, cancellationToken: cancellationToken);
+        await CleanTableAsync(oldRuleIds, "form_rules", "rule_id", connection, cancellationToken: cancellationToken);
+        await CleanTableAsync(oldCalcRuleIds, "form_elements_number_calc_rules", "calc_rule_id", connection, cancellationToken: cancellationToken);
 
 
-        await CreateOrUpdateFormPermissionsAsync(input, dbController, cancellationToken);
-        await CreateOrUpdateFormManagersAsync(input, dbController, cancellationToken);
+        await CreateOrUpdateFormPermissionsAsync(input, connection, cancellationToken: cancellationToken);
+        await CreateOrUpdateFormManagersAsync(input, connection, cancellationToken: cancellationToken);
     }
-    public async Task<List<Form>> GetAsync(FormFilter filter, IDbController dbController, CancellationToken cancellationToken = default)
+    public async Task<List<Form>> GetAsync(FormFilter filter, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         StringBuilder sb = new();
@@ -263,13 +272,15 @@ public class FormService : ICreateOperation<Form>
         sb.AppendLine("WHERE 1 = 1");
         sb.AppendLine(GetFilterWhere(filter));
         sb.AppendLine(@$"  ORDER BY form_id DESC");
-        sb.AppendLine(dbController.GetPaginationSyntax(filter.PageNumber, filter.Limit));
+        sb.AppendLine($"LIMIT {filter.Limit} OFFSET {(filter.PageNumber - 1) * filter.Limit}(filter.PageNumber, filter.Limit)");
 
         string sql = sb.ToString();
 
-        List<Form> list = await dbController.SelectDataAsync<Form>(sql, GetFilterParameter(filter), cancellationToken);
+        var command = new CommandDefinition(sql, GetFilterParameter(filter), cancellationToken: cancellationToken, transaction: transaction);
 
-        return list;
+        var result = await connection.QueryAsync<Form>(command);
+
+        return result.AsList();
     }
     public Dictionary<string, object?> GetFilterParameter(FormFilter filter)
     {
@@ -317,7 +328,7 @@ public class FormService : ICreateOperation<Form>
         string sql = sb.ToString();
         return sql;
     }
-    public async Task<int> GetTotalAsync(FormFilter filter, IDbController dbController, CancellationToken cancellationToken = default)
+    public async Task<int> GetTotalAsync(FormFilter filter, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         StringBuilder sb = new();
@@ -331,21 +342,27 @@ public class FormService : ICreateOperation<Form>
 
         string sql = sb.ToString();
 
-        int result = await dbController.GetFirstAsync<int>(sql, GetFilterParameter(filter), cancellationToken);
+        var command = new CommandDefinition(sql, GetFilterParameter(filter), cancellationToken: cancellationToken, transaction: transaction);
+
+        int result = await connection.QueryFirstAsync<int>(command);
 
         return result;
     }
-    private static (HashSet<int> rowIds, HashSet<int> columnIds, HashSet<int> elementIds, HashSet<int> ruleIds, HashSet<int> calcRuleIds) GetHashSets(Form input)
+    private static (HashSet<Guid> rowIds, HashSet<Guid> columnIds, HashSet<Guid> elementIds, HashSet<int> ruleIds, HashSet<int> calcRuleIds) GetHashSets(Form input)
     {
-        HashSet<int> rowIds = [];
-        HashSet<int> columnIds = [];
-        HashSet<int> elementIds = [];
+        HashSet<Guid> rowIds = [];
+        HashSet<Guid> columnIds = [];
+        HashSet<Guid> elementIds = [];
         HashSet<int> ruleIds = [];
         HashSet<int> calcRuleIds = [];
 
         foreach (var row in input.Rows)
         {
-            rowIds.Add(row.RowId);
+            if (row.RowId is not null)
+            {
+                rowIds.Add((Guid)row.RowId);
+            }
+
             foreach (var column in row.Columns)
             {
                 columnIds.Add(column.ColumnId);
@@ -408,13 +425,15 @@ public class FormService : ICreateOperation<Form>
     /// <param name="identifierColumnName"></param>
     /// <param name="dbController"></param>
     /// <returns></returns>
-    private async Task CleanTableAsync<T>(HashSet<T> identifiersToDelete, string tableName, string identifierColumnName, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task CleanTableAsync<T>(HashSet<T> identifiersToDelete, string tableName, string identifierColumnName, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (identifiersToDelete.Count != 0)
         {
             string sql = $"DELETE FROM {tableName} WHERE {identifierColumnName} IN ({string.Join(",", identifiersToDelete)})";
-            await dbController.QueryAsync(sql, null, cancellationToken);
+
+            var command = new CommandDefinition(sql, null, cancellationToken: cancellationToken, transaction: transaction);
+            await connection.ExecuteAsync(command);
         }
     }
     /// <summary>
@@ -423,17 +442,21 @@ public class FormService : ICreateOperation<Form>
     /// <param name="form"></param>
     /// <param name="dbController"></param>
     /// <returns></returns>
-    private Task<List<FormRow>> GetRowsAsync(Form form, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task<List<FormRow>> GetRowsAsync(Form form, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = "SELECT * FROM form_rows WHERE form_id = @FORM_ID ORDER BY sort_order";
 
-        return dbController.SelectDataAsync<FormRow>(sql, new
+        var command = new CommandDefinition(sql, new
         {
             FORM_ID = form.FormId,
-        }, cancellationToken);
+        }, cancellationToken: cancellationToken, transaction: transaction);
+
+        var result = await connection.QueryAsync<FormRow>(command);
+
+        return result.AsList();
     }
-    private Task<List<User>> GetAllowedUsersForNewFormEntries(Form form, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task<List<User>> GetAllowedUsersForNewFormEntries(Form form, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql =
@@ -450,12 +473,15 @@ public class FormService : ICreateOperation<Form>
                 fu.form_id = @FORM_ID
             """;
 
-        return dbController.SelectDataAsync<User>(sql, form.GetParameters(), cancellationToken);
+        var command = new CommandDefinition(sql, form.GetParameters(), cancellationToken: cancellationToken, transaction: transaction);
+
+        var result = await connection.QueryAsync<User>(command);
+
+        return result.AsList();
     }
 
 
-
-    private Task<List<User>> GetManagersForFormAsync(Form form, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task<List<User>> GetManagersForFormAsync(Form form, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql =
@@ -475,30 +501,41 @@ public class FormService : ICreateOperation<Form>
                 fm.form_id = @FORM_ID
             """;
 
-        return dbController.SelectDataAsync<User>(sql, form.GetParameters(), cancellationToken);
+        var command = new CommandDefinition(sql, form.GetParameters(), cancellationToken: cancellationToken, transaction: transaction);
+
+        var result = await connection.QueryAsync<User>(command);
+
+        return result.AsList();
     }
+
     /// <summary>
     /// Get the base <see cref="FormColumn"/> objects for a specific form.
     /// </summary>
     /// <param name="form"></param>
     /// <param name="dbController"></param>
     /// <returns></returns>
-    private Task<List<FormColumn>> GetColumnsAsync(Form form, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task<List<FormColumn>> GetColumnsAsync(Form form, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = $"SELECT * FROM form_columns WHERE form_id = @FORM_ID ORDER BY sort_order";
-        return dbController.SelectDataAsync<FormColumn>(sql, new
+
+        var command = new CommandDefinition(sql, new
         {
             FORM_ID = form.FormId,
-        }, cancellationToken);
+        }, cancellationToken: cancellationToken, transaction: transaction);
+
+        var result = await connection.QueryAsync<FormColumn>(command);
+
+        return result.AsList();
     }
+
     /// <summary>
     /// Get the base <see cref="FormElement"/> objects for a specific form.
     /// </summary>
     /// <param name="form"></param>
     /// <param name="dbController"></param>
     /// <returns></returns>
-    private async Task<List<FormElement>> GetElementsAsync(Form form, int entryId, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task<List<FormElement>> GetElementsAsync(Form form, int entryId, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         List<FormElement> elements = [];
@@ -547,18 +584,20 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
                     { "FORM_ID", form.FormId }
                 };
 
+                var command = new CommandDefinition(sql, parameters, cancellationToken: cancellationToken, transaction: transaction);
+
                 IEnumerable<FormElement> castedElements = elementType switch
                 {
-                    ElementType.Checkbox => await dbController.SelectDataAsync<FormCheckboxElement>(sql, parameters, cancellationToken),
-                    ElementType.Date => await dbController.SelectDataAsync<FormDateElement>(sql, parameters, cancellationToken),
-                    ElementType.File => await dbController.SelectDataAsync<FormFileElement>(sql, parameters, cancellationToken),
-                    ElementType.Label => await dbController.SelectDataAsync<FormLabelElement>(sql, parameters, cancellationToken),
-                    ElementType.Number => await dbController.SelectDataAsync<FormNumberElement>(sql, parameters, cancellationToken),
-                    ElementType.Radio => await dbController.SelectDataAsync<FormRadioElement>(sql, parameters, cancellationToken),
-                    ElementType.Select => await dbController.SelectDataAsync<FormSelectElement>(sql, parameters, cancellationToken),
-                    ElementType.Table => await dbController.SelectDataAsync<FormTableElement>(sql, parameters, cancellationToken),
-                    ElementType.Text => await dbController.SelectDataAsync<FormTextElement>(sql, parameters, cancellationToken),
-                    ElementType.Textarea => await dbController.SelectDataAsync<FormTextareaElement>(sql, parameters, cancellationToken),
+                    ElementType.Checkbox => await connection.QueryAsync<FormCheckboxElement>(command),
+                    ElementType.Date => await connection.QueryAsync<FormDateElement>(command),
+                    ElementType.File => await connection.QueryAsync<FormFileElement>(command),
+                    ElementType.Label => await connection.QueryAsync<FormLabelElement>(command),
+                    ElementType.Number => await connection.QueryAsync<FormNumberElement>(command),
+                    ElementType.Radio => await connection.QueryAsync<FormRadioElement>(command),
+                    ElementType.Select => await connection.QueryAsync<FormSelectElement>(command),
+                    ElementType.Table => await connection.QueryAsync<FormTableElement>(command),
+                    ElementType.Text => await connection.QueryAsync<FormTextElement>(command),
+                    ElementType.Textarea => await connection.QueryAsync<FormTextareaElement>(command),
                     _ => [],
                 };
 
@@ -569,11 +608,13 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
 
                     if (optionElements.Any())
                     {
-                        List<int> elementIds = optionElements.Select(x => x.ElementId).ToList();
+                        List<Guid> elementIds = optionElements.Select(x => x.ElementId).ToList();
 
                         sql = $"SELECT * FROM form_elements_options WHERE element_id IN ({string.Join(",", elementIds)})";
 
-                        List<FormElementOption> options = await dbController.SelectDataAsync<FormElementOption>(sql, null, cancellationToken);
+                        command = new CommandDefinition(sql, null, cancellationToken: cancellationToken, transaction: transaction);
+
+                        IEnumerable<FormElementOption> options = await connection.QueryAsync<FormElementOption>(command);
 
                         foreach (var item in optionElements)
                         {
@@ -582,26 +623,29 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
                     }
                 }
 
-
                 if (elementType is ElementType.File && castedElements.Any())
                 {
                     IEnumerable<FormFileElement> fileElements = (IEnumerable<FormFileElement>)castedElements;
 
-                    List<int> elementIds = fileElements.Select(x => x.ElementId).ToList();
-                    List<FormFileElementFile> files = [];
+                    List<Guid> elementIds = fileElements.Select(x => x.ElementId).ToList();
+                    IEnumerable<FormFileElementFile> files = [];
                     if (entryId > 0)
                     {
                         sql = $"SELECT * FROM form_entries_files WHERE entry_id = @ENTRY_ID AND element_id IN ({string.Join(",", elementIds)})";
 
-                        files = await dbController.SelectDataAsync<FormFileElementFile>(sql, new
+                        command = new CommandDefinition(sql, new
                         {
                             ENTRY_ID = entryId
-                        }, cancellationToken);
+                        }, cancellationToken: cancellationToken, transaction: transaction);
+
+                        files = await connection.QueryAsync<FormFileElementFile>(command);
                     }
 
                     sql = $"SELECT * FROM form_elements_file_types WHERE element_id IN ({string.Join(",", elementIds)})";
 
-                    var acceptedFileTypes = await dbController.SelectDataAsync<(int elementId, string contentType)>(sql, null, cancellationToken);
+                    command = new CommandDefinition(sql, null, cancellationToken: cancellationToken, transaction: transaction);
+
+                    var acceptedFileTypes = await connection.QueryAsync<(Guid elementId, string contentType)>(command);
 
                     foreach (var item in fileElements)
                     {
@@ -617,11 +661,13 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
 
                     if (numberElements.Any())
                     {
-                        List<int> elementIds = numberElements.Select(x => x.ElementId).ToList();
+                        List<Guid> elementIds = numberElements.Select(x => x.ElementId).ToList();
 
                         sql = $"SELECT * FROM form_elements_number_calc_rules WHERE element_id IN ({string.Join(",", elementIds)})";
 
-                        List<CalcRule> rules = await dbController.SelectDataAsync<CalcRule>(sql, null, cancellationToken);
+                        command = new CommandDefinition(sql, null, cancellationToken: cancellationToken, transaction: transaction);
+
+                        IEnumerable<CalcRule> rules = await connection.QueryAsync<CalcRule>(command);
 
                         foreach (var item in numberElements)
                         {
@@ -647,7 +693,7 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
     /// <param name="form"></param>
     /// <param name="dbController"></param>
     /// <returns></returns>
-    private async Task<List<FormEntryTableElement>> GetTableEntriesAsync(int entryId, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task<List<FormEntryTableElement>> GetTableEntriesAsync(int entryId, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (entryId <= 0)
@@ -657,12 +703,14 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
 
         string sql = "SELECT * FROM form_entries_table_elements WHERE entry_id = @ENTRY_ID";
 
-        List<FormEntryTableElement> entries = await dbController.SelectDataAsync<FormEntryTableElement>(sql, new
+        var command = new CommandDefinition(sql, new
         {
             ENTRY_ID = entryId
-        }, cancellationToken);
+        }, cancellationToken: cancellationToken, transaction: transaction);
 
-        return entries;
+        var entries = await connection.QueryAsync<FormEntryTableElement>(command);
+
+        return entries.AsList();
     }
 
     /// <summary>
@@ -671,17 +719,19 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
     /// <param name="form"></param>
     /// <param name="dbController"></param>
     /// <returns></returns>
-    private async Task<List<Rule>> GetRulesAsync(Form form, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task<List<Rule>> GetRulesAsync(Form form, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = "SELECT * FROM form_rules WHERE form_id = @FORM_ID order by sort_order";
 
-        List<Rule> rules = await dbController.SelectDataAsync<Rule>(sql, new
+        var command = new CommandDefinition(sql, new
         {
             FORM_ID = form.FormId
-        }, cancellationToken);
+        }, cancellationToken: cancellationToken, transaction: transaction);
 
-        return rules;
+        IEnumerable<Rule> rules = await connection.QueryAsync<Rule>(command);
+
+        return rules.AsList();
     }
     /// <summary>
     /// Gets the correct element attribute table name for the specified <see cref="ElementType"/>
@@ -703,13 +753,15 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
         _ => string.Empty,
     };
 
-    private async Task CreateOrUpdateFormPermissionsAsync(Form input, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task CreateOrUpdateFormPermissionsAsync(Form input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         string sql = "DELETE FROM form_to_user WHERE form_id = @FORM_ID";
-        await dbController.QueryAsync(sql, new
+
+        var command = new CommandDefinition(sql, new
         {
             FORM_ID = input.FormId
-        }, cancellationToken);
+        }, cancellationToken: cancellationToken, transaction: transaction);
+        await connection.QueryAsync(command);
 
         foreach (var user in input.AllowedUsersForNewEntries)
         {
@@ -727,21 +779,26 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
                 )
                 """;
 
-            await dbController.QueryAsync(sql, new
+            command = new CommandDefinition(sql, new
             {
                 FORM_ID = input.FormId,
                 USER_ID = user.UserId,
-            }, cancellationToken);
+            }, cancellationToken: cancellationToken, transaction: transaction);
+
+            await connection.QueryAsync(command);
         }
     }
-    private async Task CreateOrUpdateFormManagersAsync(Form input, IDbController dbController, CancellationToken cancellationToken = default)
+    private async Task CreateOrUpdateFormManagersAsync(Form input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = "DELETE FROM form_managers WHERE form_id = @FORM_ID";
-        await dbController.QueryAsync(sql, new
+
+        var command = new CommandDefinition(sql, new
         {
             FORM_ID = input.FormId
-        }, cancellationToken);
+        }, cancellationToken: cancellationToken, transaction: transaction);
+
+        await connection.QueryAsync(command);
 
         foreach (var user in input.ManagerUsers)
         {
@@ -765,14 +822,16 @@ LEFT JOIN {tableName} fea ON (fea.element_id = fe.element_id)");
                 )
                 """;
 
-            await dbController.QueryAsync(sql, new
+            command = new CommandDefinition(sql, new
             {
                 FORM_ID = input.FormId,
                 USER_ID = user.UserId,
                 RECEIVE_EMAIL = user.EmailEnabled,
                 CAN_APPROVE = user.CanApprove,
                 STATUS_CHANGE_NOTIFICATION_DEFAULT = user.StatusChangeNotificationDefault,
-            }, cancellationToken);
+            }, cancellationToken: cancellationToken, transaction: transaction);
+
+            await connection.ExecuteAsync(command);
         }
     }
 }

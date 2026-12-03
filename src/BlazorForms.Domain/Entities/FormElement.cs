@@ -6,7 +6,7 @@ public abstract class FormElement : IDbModel<Guid>, IHasSortableElement, IHasRul
     public Guid FormId { get; set; }
     public Guid RowId { get; set; }
     public Guid ColumnId { get; set; }
-    public Guid TableParentElementId { get; set; }
+    public Guid? TableParentElementId { get; set; }
     public string Name { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
     public bool IsRequired { get; set; }
