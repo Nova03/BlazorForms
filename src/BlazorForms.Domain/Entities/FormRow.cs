@@ -2,7 +2,7 @@ namespace BlazorForms.Domain;
 
 public class FormRow : IDbModel<Guid>, IHasSortableElement, IHasRuleSet, IHasTabs<FormRowTabs>
 {
-    public Guid? RowId { get; set; }
+    public Guid RowId { get; set; }
     public Guid FormId { get; set; }
     public bool IsActive { get; set; } = true;
     public RuleType RuleType { get; set; }
