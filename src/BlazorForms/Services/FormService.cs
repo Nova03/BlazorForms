@@ -54,18 +54,18 @@ public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetO
         foreach (var row in input.Rows)
         {
             row.FormId = input.FormId;
-            await _formRowService.CreateAsync(row, connection, cancellationToken);
+            await _formRowService.CreateOrUpdateAsync(row, connection, transaction, cancellationToken);
         }
 
-        await CreateOrUpdateFormPermissionsAsync(input, connection, cancellationToken: cancellationToken);
-        await CreateOrUpdateFormManagersAsync(input, connection, cancellationToken: cancellationToken);
+        await CreateOrUpdateFormPermissionsAsync(input, connection, transaction, cancellationToken);
+        await CreateOrUpdateFormManagersAsync(input, connection, transaction, cancellationToken);
     }
     public async Task DeleteAsync(Form input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = "DELETE FROM forms WHERE form_id = @FORM_ID";
 
-        var command = new CommandDefinition(sql, input.GetParameters(), cancellationToken: cancellationToken);
+        var command = new CommandDefinition(sql, input.GetParameters(), cancellationToken: cancellationToken, transaction: transaction);
 
         await connection.ExecuteAsync(command);
     }
@@ -83,7 +83,7 @@ public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetO
 
         if (form is not null)
         {
-            await LoadFormContentAsync(form, 0, connection, cancellationToken);
+            await LoadFormContentAsync(form, 0, connection, transaction, cancellationToken);
         }
 
         return form;
@@ -103,22 +103,22 @@ public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetO
 
         if (form is not null)
         {
-            await LoadFormContentAsync(form, entryId, connection, cancellationToken);
+            await LoadFormContentAsync(form, entryId, connection, transaction, cancellationToken);
         }
 
         return form;
     }
 
-    private async Task LoadFormContentAsync(Form form, int entryId, IDbConnection connection, CancellationToken cancellationToken = default)
+    private async Task LoadFormContentAsync(Form form, int entryId, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         // Load all required data here
-        form.AllowedUsersForNewEntries = await GetAllowedUsersForNewFormEntries(form, connection, cancellationToken: cancellationToken);
-        form.ManagerUsers = await GetManagersForFormAsync(form, connection, cancellationToken: cancellationToken);
-        List<FormRow> rows = await GetRowsAsync(form, connection, cancellationToken: cancellationToken);
-        List<FormColumn> columns = await GetColumnsAsync(form, connection, cancellationToken: cancellationToken);
-        List<FormElement> elements = await GetElementsAsync(form, entryId, connection, cancellationToken: cancellationToken);
-        List<Rule> rules = await GetRulesAsync(form, connection, cancellationToken: cancellationToken);
+        form.AllowedUsersForNewEntries = await GetAllowedUsersForNewFormEntries(form, connection, transaction, cancellationToken);
+        form.ManagerUsers = await GetManagersForFormAsync(form, connection, transaction, cancellationToken);
+        List<FormRow> rows = await GetRowsAsync(form, connection, transaction, cancellationToken);
+        List<FormColumn> columns = await GetColumnsAsync(form, connection, transaction, cancellationToken);
+        List<FormElement> elements = await GetElementsAsync(form, entryId, connection, transaction, cancellationToken);
+        List<Rule> rules = await GetRulesAsync(form, connection, transaction, cancellationToken);
 
         List<FormTableElement> tableElements = [];
         // Loop through the data and map everything.
@@ -193,9 +193,8 @@ public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetO
         {
             rule.Element = elements.FirstOrDefault(x => x.ElementId == rule.ElementGuid);
         }
-
-
     }
+
     public Task UpdateAsync(Form input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     /// <summary>
     /// Compares two instances of the same object and updates it in the database when the two objects are different from each other.
@@ -231,14 +230,8 @@ public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetO
         foreach (var row in input.Rows)
         {
             row.FormId = input.FormId;
-            if (row.RowId is null)
-            {
-                await _formRowService.CreateAsync(row, connection, cancellationToken);
-            }
-            else
-            {
-                await _formRowService.UpdateAsync(row, connection, cancellationToken);
-            }
+
+            await _formRowService.CreateOrUpdateAsync(row, connection, transaction, cancellationToken);
         }
 
         var (newRowIds, newColumnIds, newElementIds, newRuleIds, newCalcRuleIds) = GetHashSets(input);
@@ -250,15 +243,15 @@ public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetO
         oldRuleIds.ExceptWith(newRuleIds);
         oldCalcRuleIds.ExceptWith(newCalcRuleIds);
 
-        await CleanTableAsync(oldRowIds, "form_rows", "row_id", connection, cancellationToken: cancellationToken);
-        await CleanTableAsync(oldColumnIds, "form_columns", "column_id", connection, cancellationToken: cancellationToken);
-        await CleanTableAsync(oldElementIds, "form_elements", "element_id", connection, cancellationToken: cancellationToken);
-        await CleanTableAsync(oldRuleIds, "form_rules", "rule_id", connection, cancellationToken: cancellationToken);
-        await CleanTableAsync(oldCalcRuleIds, "form_elements_number_calc_rules", "calc_rule_id", connection, cancellationToken: cancellationToken);
+        await CleanTableAsync(oldRowIds, "form_rows", "row_id", connection, transaction, cancellationToken);
+        await CleanTableAsync(oldColumnIds, "form_columns", "column_id", connection, transaction, cancellationToken);
+        await CleanTableAsync(oldElementIds, "form_elements", "element_id", connection, transaction, cancellationToken);
+        await CleanTableAsync(oldRuleIds, "form_rules", "rule_id", connection, transaction, cancellationToken);
+        await CleanTableAsync(oldCalcRuleIds, "form_elements_number_calc_rules", "calc_rule_id", connection, transaction, cancellationToken);
 
 
-        await CreateOrUpdateFormPermissionsAsync(input, connection, cancellationToken: cancellationToken);
-        await CreateOrUpdateFormManagersAsync(input, connection, cancellationToken: cancellationToken);
+        await CreateOrUpdateFormPermissionsAsync(input, connection, transaction, cancellationToken);
+        await CreateOrUpdateFormManagersAsync(input, connection, transaction, cancellationToken);
     }
     public async Task<List<Form>> GetAsync(FormFilter filter, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
@@ -358,10 +351,7 @@ public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetO
 
         foreach (var row in input.Rows)
         {
-            if (row.RowId is not null)
-            {
-                rowIds.Add((Guid)row.RowId);
-            }
+            rowIds.Add(row.RowId);
 
             foreach (var column in row.Columns)
             {
