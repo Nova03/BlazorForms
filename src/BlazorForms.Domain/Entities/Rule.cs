@@ -16,7 +16,6 @@ public class Rule : IDbModel<int?>, IHasSortableElement
     public DateTime ValueDate { get; set; }
     public int SortOrder { get; set; }
 
-    [IgnoreModificationCheck]
     public FormElement? Element { get; set; }
 
     public int? GetIdentifier()

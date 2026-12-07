@@ -1,6 +1,4 @@
-using BlazorForms.Domain;
-
-namespace BlazorForms.Extensions;
+namespace BlazorForms.Infrastructure.Extensions;
 
 public static class ListExtensions
 {
@@ -19,7 +17,6 @@ public static class ListExtensions
         {
             return true;
         }
-
 
         List<(LogicalOperator logicOperator, bool result)> checkedRules = [];
 

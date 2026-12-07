@@ -10,11 +10,8 @@ public class FormColumn : IDbModel<Guid>, IHasSortableElement, IHasRuleSet, IHas
     public int SortOrder { get; set; }
     public List<FormElement> Elements { get; set; } = [];
     public List<Rule> Rules { get; set; } = [];
-    [IgnoreModificationCheck]
     public FormRow? Parent { get; set; }
-    [IgnoreModificationCheck]
     public Form? Form { get; set; }
-    [IgnoreModificationCheck]
     public FormColumnTabs ActiveTab { get; set; }
     public Guid GetIdentifier() => ColumnId;
 
@@ -47,26 +44,6 @@ public class FormColumn : IDbModel<Guid>, IHasSortableElement, IHasRuleSet, IHas
         }
     }
 
-    public bool IsVisible()
-    {
-        if (!IsActive)
-        {
-            return false;
-        }
-
-        if (RuleType is not RuleType.Visible and not RuleType.VisibleRequired)
-        {
-            return true;
-        }
-
-        if (Rules.Count == 0)
-        {
-            return true;
-        }
-
-        return Rules.ValidateRules() && Elements.Any(x => x.IsVisible());
-    }
-
     public IEnumerable<FormElement> GetRuleElements()
     {
         ElementType[] allowedRuleTypes = [ElementType.Checkbox, ElementType.Date, ElementType.Number, ElementType.Radio, ElementType.Select];
@@ -81,5 +58,4 @@ public class FormColumn : IDbModel<Guid>, IHasSortableElement, IHasRuleSet, IHas
             }
         }
     }
-}
 }

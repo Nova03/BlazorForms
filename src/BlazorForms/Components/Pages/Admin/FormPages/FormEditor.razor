@@ -1,4 +1,5 @@
 ﻿@inherits FormComponentBase<Form>
+@inject FormRepository formService
 <div class="form-editor-wrapper">
     <div class="form-editor">
         <FluentDragContainer TItem="FormRow" OnDropEnd="OnRowDropEnd">
@@ -64,6 +65,8 @@
     private bool _dragFromToolbar;
     private readonly FormRow _toolbarRow = new();
     private readonly FormColumn _toolbarColumn = new();
+    private FluentDragGroup<FormRow> _rowGroup = new();
+    private FluentDragGroup<FormColumn> _columnGroup = new();
 
     private void OnRowDropEnd(FluentDragEventArgs<FormRow> e)
     {

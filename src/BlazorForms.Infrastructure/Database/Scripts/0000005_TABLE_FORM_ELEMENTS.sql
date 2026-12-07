@@ -3,7 +3,7 @@
     form_id                  UUID NOT NULL,
     row_id                   UUID NOT NULL,
     column_id                UUID NOT NULL,
-    table_parent_element_id  UUID NOT NULL DEFAULT 0,
+    table_parent_element_id  UUID NOT NULL,
     name                     TEXT NOT NULL,
     type                     VARCHAR(20) NOT NULL,
     is_active                SMALLINT NOT NULL DEFAULT 0,

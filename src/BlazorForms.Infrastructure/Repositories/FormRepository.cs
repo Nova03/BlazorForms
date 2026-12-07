@@ -1,15 +1,14 @@
 using System.Data;
 using System.Text;
-using BlazorForms.Domain;
-using BlazorForms.Extensions;
+using BlazorForms.Infrastructure.Extensions;
 using Dapper;
 using Rule = BlazorForms.Domain.Rule;
-namespace BlazorForms.Services;
+namespace BlazorForms.Infrastructure.Repositories;
 
-public class FormService : ICreateOperation<Form>, IDeleteOperation<Form>, IGetOperation<Form, Guid>
+public class FormRepository : ICreateOperation<Form>, IDeleteOperation<Form>, IGetOperation<Form, Guid>
 {
-    private readonly FormRowService _formRowService;
-    public FormService(FormRowService formRowService)
+    private readonly FormRowRepository _formRowService;
+    public FormRepository(FormRowRepository formRowService)
     {
         _formRowService = formRowService;
     }

@@ -2,9 +2,9 @@ using System.Data;
 using BlazorForms.Domain;
 using Dapper;
 
-namespace BlazorForms.Services;
+namespace BlazorForms.Infrastructure.Repositories;
 
-public class CalcRuleService : ICreateOperation<CalcRule>, IUpdateOperation<CalcRule>
+public class CalcRuleRepository : ICreateOperation<CalcRule>, IUpdateOperation<CalcRule>
 {
     public async Task CreateAsync(CalcRule input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {

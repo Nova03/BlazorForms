@@ -11,7 +11,7 @@
     value_number         DECIMAL(10,5) NOT NULL DEFAULT 0.00000,
     value_date           DATE NOT NULL DEFAULT CURRENT_DATE,
     sort_order           INTEGER NOT NULL,
-    CONSTRAINT pk_form_rules PRIMARY KEY (rule_id)
+    CONSTRAINT pk_form_rules PRIMARY KEY (rule_id),
     CONSTRAINT fk_form_rules_form_id FOREIGN KEY (form_id) REFERENCES forms(form_id),
     CONSTRAINT fk_form_rules_row_id FOREIGN KEY (row_id) REFERENCES form_rows(row_id),
     CONSTRAINT fk_form_rules_column_id FOREIGN KEY (column_id) REFERENCES form_columns(column_id),

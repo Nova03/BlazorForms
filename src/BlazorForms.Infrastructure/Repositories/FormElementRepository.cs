@@ -1,16 +1,15 @@
 using System.Data;
-using BlazorForms.Domain;
-using BlazorForms.Extensions;
+using BlazorForms.Infrastructure.Extensions;
 using Dapper;
 
-namespace BlazorForms.Services;
+namespace BlazorForms.Infrastructure.Repositories;
 
-public class FormElementService : ICreateOperation<FormElement>, IDeleteOperation<FormElement>, IUpdateOperation<FormElement>
+public class FormElementRepository : ICreateOperation<FormElement>, IDeleteOperation<FormElement>, IUpdateOperation<FormElement>
 {
-    private readonly RuleService _ruleSetService;
-    private readonly CalcRuleService _calcRuleService;
+    private readonly RuleRepository _ruleSetService;
+    private readonly CalcRuleRepository _calcRuleService;
 
-    public FormElementService(RuleService ruleSetService, CalcRuleService calcRuleService)
+    public FormElementRepository(RuleRepository ruleSetService, CalcRuleRepository calcRuleService)
     {
         _ruleSetService = ruleSetService;
         _calcRuleService = calcRuleService;

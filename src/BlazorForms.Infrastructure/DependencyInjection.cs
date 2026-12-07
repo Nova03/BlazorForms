@@ -20,6 +20,12 @@ public static class DependencyInjection
         services.AddScoped<LdapProvider>();
         services.AddScoped<AuthService>();
         services.AddScoped<RedirectManager>();
+        services.AddScoped<CalcRuleRepository>();
+        services.AddScoped<FormColumnRepository>();
+        services.AddScoped<FormElementRepository>();
+        services.AddScoped<FormRepository>();
+        services.AddScoped<FormRowRepository>();
+        services.AddScoped<RuleRepository>();
 
         // Options
         services.AddOptions<LdapOptions>()

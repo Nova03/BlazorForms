@@ -1,16 +1,15 @@
 using System.Data;
-using BlazorForms.Domain;
-using BlazorForms.Extensions;
+using BlazorForms.Infrastructure.Extensions;
 using Dapper;
 
-namespace BlazorForms.Services;
+namespace BlazorForms.Infrastructure.Repositories;
 
-public class FormColumnService : ICreateOperation<FormColumn>, IDeleteOperation<FormColumn>, IUpdateOperation<FormColumn>
+public class FormColumnRepository : ICreateOperation<FormColumn>, IDeleteOperation<FormColumn>, IUpdateOperation<FormColumn>
 {
-    private readonly FormElementService _formElementService;
-    private readonly RuleService _ruleService;
+    private readonly FormElementRepository _formElementService;
+    private readonly RuleRepository _ruleService;
 
-    public FormColumnService(FormElementService formElementService, RuleService ruleService)
+    public FormColumnRepository(FormElementRepository formElementService, RuleRepository ruleService)
     {
         _formElementService = formElementService;
         _ruleService = ruleService;

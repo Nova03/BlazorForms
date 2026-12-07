@@ -18,12 +18,9 @@ public abstract class FormElement : IDbModel<Guid>, IHasSortableElement, IHasRul
     public override string ToString() => Name;
     public abstract ElementType GetElementType();
 
-    [IgnoreModificationCheck]
     public FormColumn? Parent { get; set; }
     public List<Rule> Rules { get; set; } = [];
-    [IgnoreModificationCheck]
     public FormRow? Row => Parent?.Parent;
-    [IgnoreModificationCheck]
     public Form? Form { get; set; }
 
     public virtual Dictionary<string, object?> GetParameters()
@@ -61,28 +58,8 @@ public abstract class FormElement : IDbModel<Guid>, IHasSortableElement, IHasRul
         ElementId = Guid.NewGuid();
     }
     public abstract string GetDefaultName();
-    [IgnoreModificationCheck]
     public FormElementTabs ActiveTab { get; set; }
 
-    public bool IsVisible()
-    {
-        if (!IsActive)
-        {
-            return false;
-        }
-
-        if (RuleType is not RuleType.Visible and not RuleType.VisibleRequired)
-        {
-            return true;
-        }
-
-        if (Rules.Count == 0)
-        {
-            return true;
-        }
-
-        return Rules.ValidateRules();
-    }
 
     public abstract void SetValue(FormEntryElement element);
     public abstract void Reset();
@@ -123,5 +100,4 @@ public abstract class FormElement : IDbModel<Guid>, IHasSortableElement, IHasRul
     }
 
     public abstract object Clone();
-}
 }

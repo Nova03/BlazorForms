@@ -145,7 +145,7 @@ public class Form : IDbModel<Guid>, IHasSortableElement
 
                     if (element is FormNumberElement numberElement)
                     {
-                        numberElement.CalcRules.RemoveAll(x => elements.Select(x => x.Guid).Contains(x.GuidElement));
+                        numberElement.CalcRules.RemoveAll(x => elements.Select(x => x.ElementId).Contains(x.GuidElement));
                     }
                 }
             }
@@ -177,4 +177,4 @@ public class Form : IDbModel<Guid>, IHasSortableElement
         return defaultName;
     }
 }
-}
+
