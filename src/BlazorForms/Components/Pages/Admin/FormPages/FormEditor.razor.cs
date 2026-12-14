@@ -1,0 +1,151 @@
+using BlazorForms.Domain;
+using BlazorForms.Infrastructure.Extensions;
+using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.FluentUI.AspNetCore.Components;
+
+namespace BlazorForms.Components.Pages.Admin.FormPages;
+
+public partial class FormEditor
+{
+    private readonly FormRow _toolbarRow = new();
+    private readonly FormColumn _toolbarColumn = new();
+    private readonly FormCheckboxElement _toolbarCheckBox = new();
+    private FluentDragGroup<FormRow> _rowGroup = new();
+    private FluentDragGroup<FormColumn> _columnGroup = new();
+    private FluentDragGroup<FormElement> _formElementGroup = new();
+    private List<FormElement> _toolbarElements =
+        [
+            new FormTextElement(),
+            new FormTextareaElement(),
+            new FormLabelElement(),
+            new FormNumberElement(),
+            new FormCheckboxElement(),  
+            new FormDateElement(),
+            new FormSelectElement(),
+            new FormRadioElement(),
+            new FormTableElement(),
+            new FormFileElement()
+        ];
+
+    private void OnRowDropEnd(FluentDragEventArgs<FormRow> e)
+    {
+        var fromToolbar = ReferenceEquals(e.Source.Item, _toolbarRow);
+
+        FormRow? insertRow;
+
+        if (fromToolbar)
+        {
+            insertRow = new();
+        }
+        else
+        {
+            insertRow = e.Source.Item;
+        }
+
+        var target = e.Target.Item;
+        int targetIndex = Input.Rows.IndexOf(target);
+
+        Input.Rows.Remove(insertRow);
+        Input.Rows.Insert(targetIndex, insertRow);
+    }
+
+    private void OnColumnDropEnd(FluentDragEventArgs<FormColumn> e)
+    {
+        var fromToolbar = ReferenceEquals(e.Source.Item, _toolbarColumn);
+
+        FormColumn? insertColumn;
+
+        if (fromToolbar)
+        {
+            insertColumn = new();
+        } else
+        {
+            insertColumn = e.Source.Item;
+        }
+
+        var sourceRow = e.Source.Data as FormRow;
+        var targetRow = e.Target.Data as FormRow;
+
+        if ((sourceRow is null && !fromToolbar) || targetRow is null)
+        {
+            return;
+        }
+
+        var target = e.Target.Item;
+        int targetIndex = targetRow.Columns.IndexOf(target);
+
+        if (sourceRow == targetRow)
+        {
+            sourceRow.Columns.Remove(insertColumn);
+            sourceRow.Columns.Insert(targetIndex, insertColumn);
+        }
+        else
+        {
+            if(!fromToolbar)
+            {
+                sourceRow.Columns.Remove(insertColumn);
+            }
+
+            if (targetIndex != -1)
+            {
+                targetRow.Columns.Insert(targetIndex, insertColumn);
+            }
+            else
+            {
+                targetRow.Columns.Add(insertColumn);
+            }
+        }
+    }
+
+    private void OnDropElement(FluentDragEventArgs<FormElement> e)
+    {
+        var sourceColumn = e.Source.Data as FormColumn;
+        var targetColumn = e.Target.Data as FormColumn;
+
+        var isToolBarElement = _toolbarElements.Any(x => ReferenceEquals(x, e.Source.Item));
+
+        if ((sourceColumn is null && !isToolBarElement) || targetColumn is null)
+        {
+            return;
+        }
+
+        var source = e.Source.Item;
+        var target = e.Target.Item;
+        int targetIndex = targetColumn.Elements.IndexOf(target);
+
+        if (sourceColumn == targetColumn)
+        {
+            sourceColumn.Elements.Remove(source);
+            sourceColumn.Elements.Insert(targetIndex, source);
+        }
+        else
+        {
+            if (!isToolBarElement)
+            {
+                sourceColumn.Elements.Remove(source);
+            }
+
+            if (targetIndex != -1)
+            {
+                targetColumn.Elements.Insert(targetIndex, source);
+            }
+            else
+            {
+                targetColumn.Elements.Add(source);
+            }
+        }
+    }
+
+    private async Task OnBeforeInternalNavigation(LocationChangingContext context)
+    {
+        if (Input.HasBeenModified(StartCopy))
+        {
+            var result = await DialogService.ShowConfirmationAsync(message: "Sie haben noch nicht alle Änderungen gespeichert. Möchten Sie den Editor dennoch verlassen?", title: "Ungespeicherte Änderungen verwerfen?", primaryButton: "Seite verlassen", secondaryButton: "Abbrechen");
+
+            if (result.Cancelled)
+            {
+                context.PreventNavigation();
+            }
+        }
+    }
+}

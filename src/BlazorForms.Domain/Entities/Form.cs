@@ -3,8 +3,6 @@ namespace BlazorForms.Domain;
 public class Form : IDbModel<Guid>, IHasSortableElement
 {
     private bool _isOnlyAvailableForLoggedInUsers;
-
-
     public Guid FormId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;

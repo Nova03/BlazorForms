@@ -1,5 +1,18 @@
+using System.Text.Json.Serialization;
+
 namespace BlazorForms.Domain;
 
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+[JsonDerivedType(typeof(FormCheckboxElement), "checkbox")]
+[JsonDerivedType(typeof(FormDateElement), "date")]
+[JsonDerivedType(typeof(FormFileElement), "file")]
+[JsonDerivedType(typeof(FormLabelElement), "label")]
+[JsonDerivedType(typeof(FormNumberElement), "number")]
+[JsonDerivedType(typeof(FormRadioElement), "radio")]
+[JsonDerivedType(typeof(FormSelectElement), "select")]
+[JsonDerivedType(typeof(FormTableElement), "table")]
+[JsonDerivedType(typeof(FormTextareaElement), "textarea")]
+[JsonDerivedType(typeof(FormTextElement), "text")]
 public abstract class FormElement : IDbModel<Guid>, IHasSortableElement, IHasRuleSet, IHasTabs<FormElementTabs>, ICloneable
 {
     public Guid ElementId { get; set; }

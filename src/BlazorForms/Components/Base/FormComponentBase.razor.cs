@@ -1,6 +1,7 @@
 using BlazorForms.Domain;
 using BlazorForms.Infrastructure;
 using BlazorForms.Infrastructure.Database;
+using BlazorForms.Infrastructure.Extensions;
 using FluentValidation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -16,6 +17,7 @@ public partial class FormComponentBase<TModel> : ComponentBase
 
     [Parameter, EditorRequired]
     public TModel Input { get; set; } = default!;
+    protected TModel? StartCopy { get; private set; }
 
     [Parameter, EditorRequired]
     public EditMode EditMode { get; set; }
@@ -51,6 +53,11 @@ public partial class FormComponentBase<TModel> : ComponentBase
         }
 
         _editContext = new EditContext(Input);
+
+        if (Input is not null)
+        {
+            StartCopy = Input.DeepClone();
+        }
 
         return base.OnInitializedAsync();
     }
