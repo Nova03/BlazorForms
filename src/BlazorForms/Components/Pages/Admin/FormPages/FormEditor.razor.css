@@ -11,6 +11,11 @@
     display: flex;
 }
 
+.form-editor-header {
+    width: 100%;
+    display: flex;
+}
+
 .toolbar {
     background-color: var(--colorNeutralBackground3);
 }

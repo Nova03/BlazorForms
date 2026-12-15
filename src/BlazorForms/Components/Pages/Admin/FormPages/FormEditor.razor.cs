@@ -15,16 +15,16 @@ public partial class FormEditor
     private FluentDragGroup<FormElement> _formElementGroup = new();
     private List<FormElement> _toolbarElements =
         [
-            new FormTextElement(),
-            new FormTextareaElement(),
-            new FormLabelElement(),
-            new FormNumberElement(),
-            new FormCheckboxElement(),  
-            new FormDateElement(),
-            new FormSelectElement(),
-            new FormRadioElement(),
-            new FormTableElement(),
-            new FormFileElement()
+            new FormTextElement() { Name = "Text" },
+            new FormTextareaElement() { Name = "Textarea" },
+            new FormLabelElement() { Name = "Label" },
+            new FormNumberElement() { Name = "Number" },
+            new FormCheckboxElement() { Name = "Checkbox" },
+            new FormDateElement() { Name = "Date" },
+            new FormSelectElement() { Name = "Select" },
+            new FormRadioElement() { Name = "Radio" },
+            new FormTableElement() { Name = "Table" },
+            new FormFileElement() { Name = "File" }
         ];
 
     private void OnRowDropEnd(FluentDragEventArgs<FormRow> e)
@@ -134,6 +134,21 @@ public partial class FormEditor
                 targetColumn.Elements.Add(source);
             }
         }
+    }
+
+    private void CloseItemAsync()
+    {
+        throw new NotImplementedException();
+    }
+
+    private void EditFormProperties()
+    {
+        throw new NotImplementedException();
+    }
+
+    private void SaveAsync()
+    {
+        throw new NotImplementedException();
     }
 
     private async Task OnBeforeInternalNavigation(LocationChangingContext context)
