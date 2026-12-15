@@ -1,3 +1,4 @@
+using System.Text;
 using BlazorForms.Domain;
 using BlazorForms.Infrastructure.Extensions;
 using FluentValidation.Results;
@@ -143,14 +144,29 @@ public partial class FormEditor
         throw new NotImplementedException();
     }
 
-    private void SaveAsync()
+    private async Task SaveAsync()
     {
         if (Input is null)
         {
             return;
         }
 
-        ValidationResult validationResult
+        ValidationResult validationResult = Validator.Validate(Input);
+
+        if(!validationResult.IsValid)
+        {
+            var errorBuilder = new StringBuilder();
+
+            foreach(var item in validationResult.Errors)
+            {
+                errorBuilder.AppendLine(Environment.NewLine);
+                errorBuilder.AppendLine(item.ErrorMessage);
+            }
+
+            string errorMessage = errorBuilder.ToString();
+
+            await NotificationService.ShowErrorToastAsync(title: "Speichern nicht möglich, da die Validierung des Formulars fehlgeschlagen ist.", errorMessage);
+        }
     }
 
     private async Task OnBeforeInternalNavigation(LocationChangingContext context)

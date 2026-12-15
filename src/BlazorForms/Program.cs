@@ -1,12 +1,13 @@
 using BlazorForms.Components;
+using BlazorForms.Infrastructure;
+using BlazorForms.Infrastructure.Auth;
+using BlazorForms.Infrastructure.Database;
+using Dapper;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.FluentUI.AspNetCore.Components;
-using BlazorForms.Infrastructure;
-using BlazorForms.Infrastructure.Database;
-using BlazorForms.Domain;
-using Microsoft.AspNetCore.Identity;
-using BlazorForms.Infrastructure.Auth;
+
+DefaultTypeMap.MatchNamesWithUnderscores = true;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;

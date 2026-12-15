@@ -97,7 +97,6 @@ public static class ListExtensions
             };
         }
 
-
         return returnResult;
     }
 }
