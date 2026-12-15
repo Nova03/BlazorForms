@@ -11,9 +11,26 @@
     display: flex;
 }
 
-.form-editor-header {
-    width: 100%;
+.form-editor-header ::deep fluent-button {
+    flex: 1;
+    min-width: 0;
+}
+
+.topbar {
+    background-color: rgb(242, 247, 255);
     display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    position: relative;
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+.btn {
+    -webkit-border-radius: 0 !important;
+    -moz-border-radius: 0 !important;
+    border-radius: 0 !important;
+    flex: 1;
 }
 
 .toolbar {

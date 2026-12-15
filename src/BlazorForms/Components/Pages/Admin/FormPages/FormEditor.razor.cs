@@ -1,5 +1,6 @@
 using BlazorForms.Domain;
 using BlazorForms.Infrastructure.Extensions;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.FluentUI.AspNetCore.Components;
 
@@ -7,6 +8,7 @@ namespace BlazorForms.Components.Pages.Admin.FormPages;
 
 public partial class FormEditor
 {
+    private bool _editFormProperties { get; set; }
     private readonly FormRow _toolbarRow = new();
     private readonly FormColumn _toolbarColumn = new();
     private readonly FormCheckboxElement _toolbarCheckBox = new();
@@ -141,14 +143,14 @@ public partial class FormEditor
         throw new NotImplementedException();
     }
 
-    private void EditFormProperties()
-    {
-        throw new NotImplementedException();
-    }
-
     private void SaveAsync()
     {
-        throw new NotImplementedException();
+        if (Input is null)
+        {
+            return;
+        }
+
+        ValidationResult validationResult
     }
 
     private async Task OnBeforeInternalNavigation(LocationChangingContext context)
