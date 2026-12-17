@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace BlazorForms.Domain;
 
 public class Rule : IDbModel<int?>, IHasSortableElement
@@ -15,7 +17,7 @@ public class Rule : IDbModel<int?>, IHasSortableElement
     public decimal ValueNumber { get; set; }
     public DateTime ValueDate { get; set; }
     public int SortOrder { get; set; }
-
+    [JsonIgnore]
     public FormElement? Element { get; set; }
 
     public int? GetIdentifier()

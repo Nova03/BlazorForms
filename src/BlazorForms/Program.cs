@@ -1,3 +1,5 @@
+using System.Reflection;
+using Blazilla.Extensions;
 using BlazorForms.Components;
 using BlazorForms.Infrastructure;
 using BlazorForms.Infrastructure.Auth;
@@ -58,6 +60,9 @@ builder.Services.AddLocalization(options =>
 {
     options.ResourcesPath = "Languages";
 });
+
+// FluentValidation
+builder.Services.AddValidatorsFromAssembly(Assembly.LoadFrom(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BlazorForms.dll")));
 
 var app = builder.Build();
 

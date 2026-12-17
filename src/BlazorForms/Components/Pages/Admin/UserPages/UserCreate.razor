@@ -13,3 +13,8 @@
               OnValidSubmit="SaveAsync"
               EditMode="EditMode.Create" />
 </CascadingValue>
+
+@code {
+    protected override string GetEntityRedirectUrl() => $"/admin/users/edit?Id={Input!.GetIdentifier()}";
+
+}

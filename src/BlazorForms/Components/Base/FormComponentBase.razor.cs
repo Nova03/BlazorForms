@@ -77,7 +77,9 @@ public partial class FormComponentBase<TModel> : ComponentBase
 }
 
 public abstract class FormComponentBase<TModel, TValidator> : FormComponentBase<TModel>
-    where TValidator : AbstractValidator<TModel>, new()
+    where TValidator : AbstractValidator<TModel>
 {
-    protected TValidator _validator = new TValidator();
+    [Inject]
+    protected TValidator Validator { get; set; } = default!;
 }
+

@@ -19,7 +19,7 @@ public abstract class CreatePageBase<TModel, TRepository, TIdentifier> : BlazorF
     }
 
     protected virtual Task InitializeModelAsync() => Task.CompletedTask;
-
+    protected abstract string GetEntityRedirectUrl();
     protected async Task SaveAsync()
     {
         if (Input is null)
@@ -40,5 +40,8 @@ public abstract class CreatePageBase<TModel, TRepository, TIdentifier> : BlazorF
             transaction.Rollback();
             throw;
         }
+
+        await NotificationService.ShowSuccessToastAsync(title: "Datensatz wurde erfolgreich gespeichert!");
+        NavigationManager.NavigateTo(GetEntityRedirectUrl());
     }
 }

@@ -166,6 +166,19 @@ public class Form : IDbModel<Guid>, IHasSortableElement
         DeleteRulesForElement(column.GetElements().ToArray());
     }
 
+    public void RemoveElement(FormElement element)
+    {
+        foreach(var row in Rows)
+        {
+            foreach(var column in row.Columns)
+            {
+                column.Elements.Remove(element);
+            }
+        }
+
+        DeleteRulesForElement(element);
+    }
+
     public string GetDefaultName()
     {
         string defaultName = DefaultName

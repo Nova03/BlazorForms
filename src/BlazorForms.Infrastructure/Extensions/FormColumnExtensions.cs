@@ -4,7 +4,7 @@ public static class FormExtensions
 {
     extension (FormColumn column)
     {
-        bool IsVisible()
+        public bool IsVisible()
         {
             if (!column.IsActive)
             {
@@ -26,7 +26,7 @@ public static class FormExtensions
 
     extension (FormRow row)
     {
-        bool IsVisible()
+        public bool IsVisible()
         {
             if (!row.IsActive)
             {
@@ -49,7 +49,7 @@ public static class FormExtensions
 
     extension (FormElement element)
     {
-        bool IsVisible()
+        public bool IsVisible()
         {
             if (!element.IsActive)
             {
@@ -67,6 +67,40 @@ public static class FormExtensions
             }
 
             return element.Rules.ValidateRules();
+        }
+    }
+
+    extension(Form form)
+    {
+        public void InitCopy()
+        {
+            foreach (var row in form.Rows)
+            {
+                row.Form = form;
+                foreach (var column in row.Columns)
+                {
+                    column.Form = form;
+                    column.Parent = row;
+                    foreach (var element in column.Elements)
+                    {
+                        element.Form = form;
+                        element.Parent = column;
+                        foreach (var rule in element.Rules)
+                        {
+                            rule.Element = element;
+                        }
+
+                        if (element is FormTableElement elementTable)
+                        {
+                            foreach (var tableElement in elementTable.Elements)
+                            {
+                                tableElement.Form = form;
+                                tableElement.Parent = column;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

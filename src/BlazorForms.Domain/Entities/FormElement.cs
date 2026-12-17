@@ -30,10 +30,12 @@ public abstract class FormElement : IDbModel<Guid>, IHasSortableElement, IHasRul
     public Guid GetIdentifier() => ElementId;
     public override string ToString() => Name;
     public abstract ElementType GetElementType();
-
+    [JsonIgnore]
     public FormColumn? Parent { get; set; }
     public List<Rule> Rules { get; set; } = [];
+    [JsonIgnore]
     public FormRow? Row => Parent?.Parent;
+    [JsonIgnore]
     public Form? Form { get; set; }
 
     public virtual Dictionary<string, object?> GetParameters()

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace BlazorForms.Domain;
 
 public class FormColumn : IDbModel<Guid>, IHasSortableElement, IHasRuleSet, IHasTabs<FormColumnTabs>
@@ -10,7 +12,9 @@ public class FormColumn : IDbModel<Guid>, IHasSortableElement, IHasRuleSet, IHas
     public int SortOrder { get; set; }
     public List<FormElement> Elements { get; set; } = [];
     public List<Rule> Rules { get; set; } = [];
+    [JsonIgnore]
     public FormRow? Parent { get; set; }
+    [JsonIgnore]
     public Form? Form { get; set; }
     public FormColumnTabs ActiveTab { get; set; }
     public Guid GetIdentifier() => ColumnId;

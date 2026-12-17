@@ -1,7 +1,8 @@
-using System.Text;
 using BlazorForms.Domain;
+using BlazorForms.Domain.Enums;
 using BlazorForms.Infrastructure.Extensions;
-using FluentValidation.Results;
+using FluentValidation;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.FluentUI.AspNetCore.Components;
 
@@ -9,7 +10,13 @@ namespace BlazorForms.Components.Pages.Admin.FormPages;
 
 public partial class FormEditor
 {
+    [Inject]
+    public IValidator<Form> Validator { get; set; } = default!;
     private bool _editFormProperties { get; set; }
+    private bool _isDragging;
+    private bool _isToolbarDrag;
+
+    private DragType _dragType;
     private readonly FormRow _toolbarRow = new();
     private readonly FormColumn _toolbarColumn = new();
     private readonly FormCheckboxElement _toolbarCheckBox = new();
@@ -30,8 +37,20 @@ public partial class FormEditor
             new FormFileElement() { Name = "File" }
         ];
 
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        StartCopy?.InitCopy();
+    }
+
     private void OnRowDropEnd(FluentDragEventArgs<FormRow> e)
     {
+        if (e.Target.Data is not null && (e.Target.Data as string) == "DeleteZone")
+        {
+            return;
+        }
+
         var fromToolbar = ReferenceEquals(e.Source.Item, _toolbarRow);
 
         FormRow? insertRow;
@@ -54,6 +73,11 @@ public partial class FormEditor
 
     private void OnColumnDropEnd(FluentDragEventArgs<FormColumn> e)
     {
+        if (e.Target.Data is not null && (e.Target.Data as string) == "DeleteZone")
+        {
+            return;
+        }
+
         var fromToolbar = ReferenceEquals(e.Source.Item, _toolbarColumn);
 
         FormColumn? insertColumn;
@@ -61,7 +85,8 @@ public partial class FormEditor
         if (fromToolbar)
         {
             insertColumn = new();
-        } else
+        }
+        else
         {
             insertColumn = e.Source.Item;
         }
@@ -84,7 +109,7 @@ public partial class FormEditor
         }
         else
         {
-            if(!fromToolbar)
+            if (!fromToolbar)
             {
                 sourceRow.Columns.Remove(insertColumn);
             }
@@ -102,6 +127,11 @@ public partial class FormEditor
 
     private void OnDropElement(FluentDragEventArgs<FormElement> e)
     {
+        if (e.Target.Data is not null && (e.Target.Data as string) == "DeleteZone")
+        {
+            return;
+        }
+
         var sourceColumn = e.Source.Data as FormColumn;
         var targetColumn = e.Target.Data as FormColumn;
 
@@ -139,34 +169,92 @@ public partial class FormEditor
         }
     }
 
-    private void CloseItemAsync()
-    {
-        throw new NotImplementedException();
-    }
-
-    private async Task SaveAsync()
+    public void DropDelete<T>(FluentDragEventArgs<T> e)
     {
         if (Input is null)
         {
             return;
         }
 
-        ValidationResult validationResult = Validator.Validate(Input);
+        var deleteItem = e.Source.Item;
 
-        if(!validationResult.IsValid)
+        if (deleteItem is FormRow deleteRow)
         {
-            var errorBuilder = new StringBuilder();
-
-            foreach(var item in validationResult.Errors)
-            {
-                errorBuilder.AppendLine(Environment.NewLine);
-                errorBuilder.AppendLine(item.ErrorMessage);
-            }
-
-            string errorMessage = errorBuilder.ToString();
-
-            await NotificationService.ShowErrorToastAsync(title: "Speichern nicht möglich, da die Validierung des Formulars fehlgeschlagen ist.", errorMessage);
+            Input.RemoveRow(deleteRow);
         }
+
+        if (deleteItem is FormColumn deleteColumn)
+        {
+            Input.RemoveColumn(deleteColumn);
+            Input.RemoveEmptyRows();
+        }
+
+        if (deleteItem is FormElement deleteElement)
+        {
+            Input.RemoveElement(deleteElement);
+        }
+    }
+
+    public void DeleteRulesForElement(params FormElement[] elements)
+    {
+        foreach (var row in Input.Rows)
+        {
+            row.Rules.RemoveAll(x => elements.Contains(x.Element));
+            foreach (var column in row.Columns)
+            {
+                column.Rules.RemoveAll(x => elements.Contains(x.Element));
+                foreach (var element in column.Elements)
+                {
+                    element.Rules.RemoveAll(x => elements.Contains(x.Element));
+
+                    if (element is FormTableElement formTableElement)
+                    {
+                        foreach (var table_element in formTableElement.Elements)
+                        {
+                            table_element.Rules.RemoveAll(x => elements.Contains(x.Element));
+                        }
+                    }
+
+                    if (element is FormNumberElement numberElement)
+                    {
+                        numberElement.CalcRules.RemoveAll(x => elements.Select(x => x.ElementId).Contains(x.GuidElement));
+                    }
+                }
+            }
+        }
+    }
+
+    private void OnDragStart<T>(FluentDragEventArgs<T> e)
+    {
+        _isDragging = true;
+        _dragType = e.Source.Item switch
+        {
+            FormRow => DragType.Row,
+            FormColumn => DragType.Column,
+            FormElement => DragType.Element,
+            _ => DragType.None
+        };
+    }
+
+    private void OnDragEnd<T>(FluentDragEventArgs<T> e)
+    {
+        _isDragging = false;
+        _isToolbarDrag = false;
+    }
+
+    private void OnToolbarDragStart<T>(FluentDragEventArgs<T> e)
+    {
+        _isToolbarDrag = true;
+    }
+
+    private void OnToolbarDragEnd<T>(FluentDragEventArgs<T> e)
+    {
+        _isToolbarDrag = false;
+    }
+
+    private void CloseItemAsync()
+    {
+        throw new NotImplementedException();
     }
 
     private async Task OnBeforeInternalNavigation(LocationChangingContext context)
