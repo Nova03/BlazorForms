@@ -52,8 +52,6 @@ public class FormRow : IDbModel<Guid>, IHasSortableElement, IHasRuleSet, IHasTab
             };
     }
 
-
-
     public IEnumerable<FormElement> GetElements()
     {
         foreach (var column in Columns)

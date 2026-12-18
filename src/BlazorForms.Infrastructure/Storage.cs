@@ -8,6 +8,10 @@ public static class Storage
 {
     private static IConfiguration? _configuration;
     private static readonly Dictionary<Type, object> _storage = [];
+    public static void AddToStorage<TObject>(IEnumerable<TObject> items)
+    {
+        _storage.Add(typeof(TObject), items);
+    }
     public static async Task InitAsync(IConfiguration configuration)
     {
         _configuration = configuration;

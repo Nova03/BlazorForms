@@ -5,6 +5,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.FluentUI.AspNetCore.Components;
+using BlazorForms.Infrastructure;
 
 namespace BlazorForms.Components.Pages.Admin.FormPages;
 
@@ -12,10 +13,9 @@ public partial class FormEditor
 {
     [Inject]
     public IValidator<Form> Validator { get; set; } = default!;
-    private bool _editFormProperties { get; set; }
     private bool _isDragging;
     private bool _isToolbarDrag;
-
+    private bool _editFormProperties = false;
     private DragType _dragType;
     private readonly FormRow _toolbarRow = new();
     private readonly FormColumn _toolbarColumn = new();
@@ -42,6 +42,11 @@ public partial class FormEditor
         await base.OnInitializedAsync();
 
         StartCopy?.InitCopy();
+
+        if (EditMode == EditMode.Create)
+        {
+            _editFormProperties = true;
+        }
     }
 
     private void OnRowDropEnd(FluentDragEventArgs<FormRow> e)

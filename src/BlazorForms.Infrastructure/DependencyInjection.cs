@@ -2,6 +2,7 @@ using BlazorForms.Infrastructure.Auth;
 using BlazorForms.Infrastructure.Database;
 using BlazorForms.Infrastructure.Repositories;
 using Dapper;
+using HSTrend.Core.Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,6 +31,12 @@ public static class DependencyInjection
         // Options
         services.AddOptions<LdapOptions>()
             .Bind(config.GetRequiredSection(LdapOptions.SectionName));
+
+        StorageExtensions.RegisterProvider(async (connection) =>
+        {
+            Storage.AddToStorage(await FormStatusRepository.GetAllAsync(connection));
+        };
+
 
         return services;
     }
