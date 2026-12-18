@@ -14,12 +14,16 @@ public class FormStatusRepository : ICreateOperation<FormStatus>, IDeleteOperati
             $"""
             INSERT INTO form_status
             (
+                name,
+                description,
                 requires_approval,
                 is_completed,
                 sort_order
             )
             VALUES
             (
+                @NAME,
+                @DESCRIPTION,
                 @REQUIRES_APPROVAL,
                 @IS_COMPLETED,
                 @SORT_ORDER
@@ -29,8 +33,6 @@ public class FormStatusRepository : ICreateOperation<FormStatus>, IDeleteOperati
         var command = new CommandDefinition(sql, input.GetParameters(), cancellationToken: cancellationToken, transaction: transaction);
 
         input.StatusId = await connection.QueryFirstAsync<int>(command);
-
-        await CreateOrUpdateDescriptionsAsync(input, connection, cancellationToken: cancellationToken, transaction: transaction);
     }
 
     public Task DeleteAsync(FormStatus input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
@@ -43,7 +45,7 @@ public class FormStatusRepository : ICreateOperation<FormStatus>, IDeleteOperati
         return connection.ExecuteAsync(command);
     }
 
-    public async Task<FormStatus?> GetAsync(int statusId, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
+    public async Task<FormStatus?> GetAsync(int? statusId, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql = "SELECT * FROM form_status WHERE status_id = @STATUS_ID";
@@ -58,37 +60,24 @@ public class FormStatusRepository : ICreateOperation<FormStatus>, IDeleteOperati
         return result;
     }
 
-    public async Task<List<FormStatus>> GetAsync(FormStatusFilter filter, IDbController dbController, CancellationToken cancellationToken = default)
+    public async Task<List<FormStatus>> GetAsync(FormStatusFilter filter, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql =
             $"""
-            SELECT 
-                fs.* 
-            FROM form_status fs
-            LEFT JOIN form_status_description fsd ON (fs.status_id = fsd.status_id)
+            SELECT * 
+            FROM form_status
             WHERE 1 = 1 {GetFilterWhere(filter)}
             ORDER BY 
                 sort_order ASC
-            {dbController.GetPaginationSyntax(filter.PageNumber, filter.Limit)}
+            LIMIT {filter.Limit} OFFSET {(filter.PageNumber - 1) * filter.Limit}
             """;
 
-        List<FormStatus> list = await dbController.SelectDataAsync<FormStatus>(sql, GetFilterParameter(filter), cancellationToken);
+        var command = new CommandDefinition(sql, GetFilterParameter(filter), cancellationToken: cancellationToken, transaction: transaction);
 
-        if (list.Count != 0)
-        {
-            IEnumerable<int> statusIds = list.Select(x => x.StatusId);
-            sql = $"SELECT * FROM form_status_description WHERE status_id IN ({string.Join(",", statusIds)})";
-            List<FormStatusDescription> descriptions = await dbController.SelectDataAsync<FormStatusDescription>(sql, null, cancellationToken);
+        IEnumerable<FormStatus> result = await connection.QueryAsync<FormStatus>(command);
 
-            foreach (var status in list)
-            {
-                status.Description = descriptions.Where(x => x.StatusId == status.StatusId).ToList();
-            }
-
-        }
-
-        return list;
+        return result.AsList();
     }
 
     public Dictionary<string, object?> GetFilterParameter(FormStatusFilter filter)
@@ -96,7 +85,6 @@ public class FormStatusRepository : ICreateOperation<FormStatus>, IDeleteOperati
         return new Dictionary<string, object?>
         {
             { "SEARCH_PHRASE", $"%{filter.SearchPhrase}%" },
-            { "CULTURE_CODE", filter.Culture.TwoLetterISOLanguageName }
         };
     }
 
@@ -108,33 +96,34 @@ public class FormStatusRepository : ICreateOperation<FormStatus>, IDeleteOperati
             sb.AppendLine(" AND name LIKE @SEARCH_PHRASE");
         }
 
-        sb.AppendLine(" AND fsd.code = @CULTURE_CODE");
-
         string sql = sb.ToString();
         return sql;
     }
 
-    public Task<int> GetTotalAsync(FormStatusFilter filter, IDbController dbController, CancellationToken cancellationToken = default)
+    public Task<int> GetTotalAsync(FormStatusFilter filter, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql =
             $"""
             SELECT 
                 COUNT(*) 
-            FROM form_status fs
-            LEFT JOIN form_status_description fsd ON (fs.status_id = fsd.status_id)
+            FROM form_status
             WHERE 1 = 1 {GetFilterWhere(filter)}
             """;
 
-        return dbController.GetFirstAsync<int>(sql, GetFilterParameter(filter), cancellationToken);
+        var command = new CommandDefinition(sql, GetFilterParameter(filter), cancellationToken: cancellationToken, transaction: transaction);
+
+        return connection.QueryFirstAsync<int>(command);
     }
 
-    public async Task UpdateAsync(FormStatus input, IDbController dbController, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(FormStatus input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         string sql =
             """
             UPDATE form_status SET
+                name = @NAME,
+                description = @DESCRIPTION,
                 requires_approval = @REQUIRES_APPROVAL,
                 is_completed = @IS_COMPLETED,
                 sort_order = @SORT_ORDER
@@ -142,67 +131,24 @@ public class FormStatusRepository : ICreateOperation<FormStatus>, IDeleteOperati
                 status_id = @STATUS_ID
             """;
 
-        await dbController.QueryAsync(sql, input.GetParameters(), cancellationToken);
+        var command = new CommandDefinition(sql, input.GetParameters(), cancellationToken: cancellationToken, transaction: transaction);
 
-        await CreateOrUpdateDescriptionsAsync(input, dbController, cancellationToken);
+        return connection.QueryAsync(command);
     }
 
-    private async Task CreateOrUpdateDescriptionsAsync(FormStatus input, IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        // Delete all entries for this status id first
-        string sql = "DELETE FROM form_status_description WHERE status_id = @STATUS_ID";
-
-        var command = new CommandDefinition(sql, input.GetParameters(), transaction: transaction, cancellationToken: cancellationToken);
-
-        await connection.ExecuteAsync(command);
-
-        foreach (var parameters in input.GetLocalizedParameters())
-        {
-            sql =
-                """
-                INSERT INTO form_status_description
-                (
-                    status_id,
-                    code,
-                    name,
-                    description
-                )
-                VALUES
-                (
-                    @STATUS_ID,
-                    @CODE,
-                    @NAME,
-                    @DESCRIPTION
-                )
-                """;
-
-            await dbController.QueryAsync(sql, parameters, cancellationToken);
-        }
-    }
-
-    public static async Task<List<FormStatus>> GetAllAsync(IDbController dbController)
+    public static async Task<IEnumerable<FormStatus>> GetAllAsync(IDbConnection connection, IDbTransaction? transaction = null, CancellationToken cancellationToken = default)
     {
         string sql = "SELECT * FROM form_status";
 
-        var statuses = await dbController.SelectDataAsync<FormStatus>(sql);
-
-        sql = "SELECT * FROM form_status_description";
-
-        var descriptions = await dbController.SelectDataAsync<FormStatusDescription>(sql);
-
-        foreach (var status in statuses)
-        {
-            status.Description = descriptions.Where(x => x.StatusId == status.StatusId).ToList();
-        }
+        var statuses = await connection.QueryAsync<FormStatus>(sql);
 
         return statuses;
     }
 
-    public Task<int> GetTotalStatusAmount(IDbController dbController)
+    public Task<int> GetTotalStatusAmount(IDbConnection connection)
     {
         string sql = "SELECT COUNT(*) FROM form_status";
 
-        return dbController.GetFirstAsync<int>(sql);
+        return connection.QueryFirstAsync<int>(sql);
     }
 }

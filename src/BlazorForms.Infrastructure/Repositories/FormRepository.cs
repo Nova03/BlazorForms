@@ -264,7 +264,7 @@ public class FormRepository : ICreateOperation<Form>, IDeleteOperation<Form>, IG
         sb.AppendLine("WHERE 1 = 1");
         sb.AppendLine(GetFilterWhere(filter));
         sb.AppendLine(@$"  ORDER BY form_id DESC");
-        sb.AppendLine($"LIMIT {filter.Limit} OFFSET {(filter.PageNumber - 1) * filter.Limit}(filter.PageNumber, filter.Limit)");
+        sb.AppendLine($"LIMIT {filter.Limit} OFFSET {(filter.PageNumber - 1) * filter.Limit}");
 
         string sql = sb.ToString();
 
